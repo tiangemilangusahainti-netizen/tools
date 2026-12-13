@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventaris GUI — Single Folder HTML</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LAYAR LOGIN -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-badge">INV-GUI</div>
+      <h1>Masuk ke Sistem Inventaris</h1>
+      <p class="muted">Kelola data barang, stok masuk/keluar, dan laporan secara lokal.</p>
+
+      <form id="loginForm" class="stack-gap">
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="admin" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Login</button>
+      </form>
+
+      <div class="login-hint">
+        Demo: username <code>admin</code> / password <code>admin123</code> (atau klik login langsung dengan akun demo).
+        <button type="button" id="autofillDemo" class="btn-link">Isi Otomatis</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-badge">INV-GUI</span>
+        <div>
+          <strong>Manajemen Inventaris</strong>
+          <small id="currentUserLabel" class="muted block"></small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btnExportCsv" class="btn btn-secondary">Export CSV</button>
+        <button type="button" id="btnResetDemo" class="btn btn-ghost">Reset Data</button>
+        <button type="button" id="btnLogout" class="btn btn-danger">Logout</button>
+      </div>
+    </header>
+
+    <main class="container stack-lg">
+      <!-- RINGKASAN STATISTIK -->
+      <section class="stats-grid">
+        <article class="stat-card">
+          <span class="stat-label">Total Jenis Barang</span>
+          <strong id="statTotalItems" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Total Unit Stok</span>
+          <strong id="statTotalQty" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Stok Menipis (&le; 5)</span>
+          <strong id="statLowStock" class="stat-value warn">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Estimasi Nilai Aset</span>
+          <strong id="statTotalValue" class="stat-value">Rp 0</strong>
+        </article>
+      </section>
+
+      <!-- FORM TAMBAH / EDIT BARANG -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 id="formTitle">Tambah Barang Baru</h2>
+          <button type="button" id="btnCancelEdit" class="btn btn-ghost hidden">Batal Edit</button>
+        </div>
+
+        <form id="itemForm" class="form-grid">
+          <input type="hidden" id="editId" />
+
+          <div class="field">
+            <label for="kodeBarang">Kode Barang *</label>
+            <input type="text" id="kodeBarang" placeholder="BRG-001" required />
+          </div>
+
+          <div class="field">
+            <label for="namaBarang">Nama Barang *</label>
+            <input type="text" id="namaBarang" placeholder="Contoh: Kabel LAN Cat6 305m" required />
+          </div>
+
+          <div class="field">
+            <label for="kategori">Kategori *</label>
+            <input type="text" id="kategori" list="kategoriList" placeholder="Elektronik / ATK / Jaringan" required />
+            <datalist id="kategoriList">
+              <option value="Elektronik"></option>
+              <option value="Jaringan"></option>
+              <option value="ATK"></option>
+              <option value="Perlengkapan"></option>
+            </datalist>
+          </div>
+
+          <div class="field">
+            <label for="lokasi">Lokasi / Rak</label>
+            <input type="text" id="lokasi" placeholder="Gudang A - Rak 2" />
+          </div>
+
+          <div class="field">
+            <label for="stok">Jumlah Stok *</label>
+            <input type="number" id="stok" min="0" value="0" required />
+          </div>
+
+          <div class="field">
+            <label for="harga">Harga Satuan (Rp) *</label>
+            <input type="number" id="harga" min="0" step="100" value="0" required />
+          </div>
+
+          <div class="field field-wide">
+            <label for="catatan">Catatan</label>
+            <input type="text" id="catatan" placeholder="Keterangan tambahan (opsional)" />
+          </div>
+
+          <div class="form-actions field-wide">
+            <button type="submit" id="btnSubmitItem" class="btn btn-primary">Simpan Barang</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- PENCARIAN, FILTER & TABEL DATA -->
+      <section class="panel stack-gap">
+        <div class="toolbar">
+          <input type="search" id="searchInput" class="search-input" placeholder="Cari kode, nama barang, atau lokasi..." />
+          <select id="filterKategori" class="select-input">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select id="filterStatus" class="select-input">
+            <option value="all">Semua Stok</option>
+            <option value="low">Stok Menipis (&le; 5)</option>
+            <option value="empty">Stok Habis (0)</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama Barang</th>
+                <th>Kategori</th>
+                <th>Lokasi</th>
+                <th class="num">Stok</th>
+                <th class="num">Harga</th>
+                <th class="num">Subtotal</th>
+                <th>Status</th>
+                <th class="center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTbody"></tbody>
+          </table>
+        </div>
+
+        <!-- RIWAYAT MUTASI STOK SINGKAT -->
+        <div class="logs-box">
+          <div class="logs-header">
+            <h3>Log Aktivitas Terbaru</h3>
+            <button type="button" id="btnClearLogs" class="btn-link">Bersihkan Log</button>
+          </div>
+          <ul id="activityLogList" class="log-list"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
